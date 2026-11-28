@@ -159,6 +159,9 @@ for repo_dir in "${repo_dirs[@]}"; do
     cd "$OUT_DIR/$name"
     "$STAGIT_BIN" -u "$BASE_URL/$name/" "$repo_dir"
 
+    # Bundle all branches and tags so the repository can be downloaded.
+    git --git-dir="$repo_dir" bundle create -q repo.bundle HEAD --branches --tags
+
     # Assets are copied rather than symlinked so the build artifact works on
     # hosts that do not preserve symlinks.
     cp "$ASSET_DIR/style.css" "$ASSET_DIR/logo.png" "$ASSET_DIR/favicon.png" .
