@@ -162,6 +162,10 @@ for repo_dir in "${repo_dirs[@]}"; do
     # Bundle all branches and tags so the repository can be downloaded.
     git --git-dir="$repo_dir" bundle create -q repo.bundle HEAD --branches --tags
 
+    # Replace stagit's clone row with bundle download/clone instructions.
+    clone_row="<tr class=\"url\"><td></td><td>Download <a href=\"$BASE_URL/$name/repo.bundle\">repo.bundle</a>, then run <code>git clone repo.bundle $name</code></td></tr>"
+    find . -type f -name '*.html' -exec sed -i -E "s#<tr class=\"url\">.*</tr>#$clone_row#" {} +
+
     # Assets are copied rather than symlinked so the build artifact works on
     # hosts that do not preserve symlinks.
     cp "$ASSET_DIR/style.css" "$ASSET_DIR/logo.png" "$ASSET_DIR/favicon.png" .
