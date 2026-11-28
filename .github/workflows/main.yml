@@ -73,7 +73,15 @@ jobs:
       - name: Install gcc
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential gcc g++
+          sudo apt-get install -y build-essential gcc g++ libgit2-dev pkg-config
+
+      - name: Install stagit
+        run: |
+          curl -sL https://deb.debian.org/debian/pool/main/s/stagit/stagit_1.3.orig.tar.gz | tar xz
+          make -C stagit-1.3 \
+            LIBGIT_INC="$(pkg-config --cflags libgit2)" \
+            LIBGIT_LIB="$(pkg-config --libs libgit2)"
+          sudo make -C stagit-1.3 install
 
       - name: Install htmlq
         run: |
@@ -85,10 +93,13 @@ jobs:
         uses: pandoc/actions/setup@v1
 
       - name: Make scripts executable
-        run: chmod +x scripts/generate scripts/rss
+        run: chmod +x scripts/generate scripts/rss scripts/stagit
 
       - name: Generate site
         run: ./scripts/generate
+
+      - name: Generate stagit pages
+        run: ./scripts/stagit
 
       - name: Generate rss feed
         run: ./scripts/rss > build/blog/rss.xml

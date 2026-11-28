@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+
+# Generate static stagit pages for the projects listed in content/index.md.
+#
+# The project metadata is read from the generated build/index.html with htmlq,
+# so run scripts/generate first. Projects without a GitHub link are skipped.
+#
+# Repositories are mirrored into .cache/stagit/repos so subsequent runs only
+# fetch new commits. The generated site is written to build/git and can be
+# served by any static file server.
+#
+# Environment variables:
+#   STAGIT_HTML       generated site HTML (default: build/index.html)
+#   STAGIT_CACHE      repository cache directory (default: .cache/stagit)
+#   STAGIT_OUTPUT     output directory (default: build/git)
+#   STAGIT_BASE_URL   public URL of the output (default: https://unitehenry.com/git)
+#   STAGIT_BIN        path to stagit (default: stagit)
+#   STAGIT_INDEX_BIN  path to stagit-index (default: stagit-index)
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+INDEX="${STAGIT_HTML:-$ROOT/build/index.html}"
+
+CACHE_DIR="${STAGIT_CACHE:-$ROOT/.cache/stagit}"
+REPO_DIR="$CACHE_DIR/repos"
+OUT_DIR="${STAGIT_OUTPUT:-$ROOT/build/git}"
+ASSET_DIR="$ROOT/static/git"
+BASE_URL="${STAGIT_BASE_URL:-https://unitehenry.com/git}"
+
+STAGIT_BIN="${STAGIT_BIN:-stagit}"
+STAGIT_INDEX_BIN="${STAGIT_INDEX_BIN:-stagit-index}"
+
+if ! command -v "$STAGIT_BIN" >/dev/null 2>&1; then
+  echo "error: $STAGIT_BIN not found" >&2
+  echo "install stagit or set STAGIT_BIN" >&2
+  exit 1
+fi
+
+if ! command -v "$STAGIT_INDEX_BIN" >/dev/null 2>&1; then
+  echo "error: $STAGIT_INDEX_BIN not found" >&2
+  echo "install stagit or set STAGIT_INDEX_BIN" >&2
+  exit 1
+fi
+
+if ! command -v htmlq >/dev/null 2>&1; then
+  echo "error: htmlq not found (required to parse $INDEX)" >&2
+  exit 1
+fi
+
+if [ ! -f "$INDEX" ]; then
+  echo "error: $INDEX not found (run scripts/generate first)" >&2
+  exit 1
+fi
+
+for asset in style.css logo.png favicon.png; do
+  if [ ! -f "$ASSET_DIR/$asset" ]; then
+    echo "error: $ASSET_DIR/$asset not found" >&2
+    exit 1
+  fi
+done
+
+STAGIT_BIN="$(command -v "$STAGIT_BIN")"
+STAGIT_INDEX_BIN="$(command -v "$STAGIT_INDEX_BIN")"
+
+# Read project details from the generated index. Only details with both a local
+# git link and a GitHub link are considered.
+parse_projects() {
+  htmlq -f "$INDEX" -r '#blog ~ details' 'details' |
+    awk '
+      /<details>/ {
+        inblock = 1
+        block = $0 "\n"
+        next
+      }
+
+      inblock {
+        block = block $0 "\n"
+      }
+
+      inblock && /<\/details>/ {
+        if (block ~ /href="\/git\//) printf "%s%c", block, 0
+        inblock = 0
+        block = ""
+      }
+    ' |
+    while IFS= read -r -d '' block; do
+      git_href="$(printf '%s\n' "$block" | htmlq -a href 'summary a[href^="/git/"]' | sed -n '1p')"
+      gh_href="$(printf '%s\n' "$block" | htmlq -a href 'summary a[href^="https://github.com/"]' | sed -n '1p')"
+
+      [ -n "$git_href" ] && [ -n "$gh_href" ] || continue
+
+      name="$(printf '%s\n' "$git_href" | sed -E 's|^/git/([^/]+)/.*|\1|')"
+      owner="$(printf '%s\n' "$gh_href" | sed -E 's|^https://github\.com/([^/]+)/.*|\1|')"
+      description="$(printf '%s\n' "$block" | htmlq -t 'p' | tr '\t\r\n' '   ' | sed -e 's/  */ /g' -e 's/^ //' -e 's/ $//')"
+
+      printf '%s\t%s\t%s\t%s\n' "$name" "$description" "$owner" "$gh_href"
+    done
+}
+
+mkdir -p "$REPO_DIR" "$OUT_DIR"
+
+repo_dirs=()
+
+if ! project_rows="$(parse_projects)"; then
+  exit 1
+fi
+
+while IFS=$'\t' read -r name description owner url; do
+  [ -n "$name" ] || continue
+
+  if [ -z "$url" ]; then
+    printf 'Skipping %s (no repository URL)\n' "$name" >&2
+    continue
+  fi
+
+  if [[ ! "$name" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    echo "error: invalid repository name: $name" >&2
+    exit 1
+  fi
+
+  if [ -z "$description" ]; then
+    description="$name"
+  fi
+
+  repo_dir="$REPO_DIR/$name.git"
+
+  if [ -d "$repo_dir" ]; then
+    printf 'Updating %s...\n' "$name"
+    git --git-dir="$repo_dir" remote update --prune
+  else
+    printf 'Cloning %s...\n' "$name"
+    git clone --quiet --mirror "$url" "$repo_dir"
+  fi
+
+  printf '%s\n' "$description" >"$repo_dir/description"
+  printf '%s\n' "$owner" >"$repo_dir/owner"
+  printf '%s\n' "$url" >"$repo_dir/url"
+
+  repo_dirs+=("$repo_dir")
+done <<<"$project_rows"
+
+if [ "${#repo_dirs[@]}" -eq 0 ]; then
+  echo "error: no repositories found in $INDEX" >&2
+  exit 1
+fi
+
+mkdir -p "$OUT_DIR"
+
+for repo_dir in "${repo_dirs[@]}"; do
+  name="$(basename "$repo_dir" .git)"
+
+  printf 'Generating %s...\n' "$name"
+
+  rm -rf "$OUT_DIR/$name"
+  mkdir -p "$OUT_DIR/$name"
+
+  (
+    cd "$OUT_DIR/$name"
+    "$STAGIT_BIN" -u "$BASE_URL/$name/" "$repo_dir"
+
+    # Assets are copied rather than symlinked so the build artifact works on
+    # hosts that do not preserve symlinks.
+    cp "$ASSET_DIR/style.css" "$ASSET_DIR/logo.png" "$ASSET_DIR/favicon.png" .
+  )
+done
+
+printf 'Generating index...\n'
+
+"$STAGIT_INDEX_BIN" "${repo_dirs[@]}" >"$OUT_DIR/index.html"
+
+cp "$ASSET_DIR/style.css" "$ASSET_DIR/logo.png" "$ASSET_DIR/favicon.png" "$OUT_DIR"
+
+printf 'Generated %s\n' "$OUT_DIR"
