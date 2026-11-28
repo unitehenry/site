@@ -126,8 +126,16 @@ while IFS=$'\t' read -r name description owner url; do
   repo_dir="$REPO_DIR/$name.git"
 
   if [ -d "$repo_dir" ]; then
-    printf 'Updating %s...\n' "$name"
-    git --git-dir="$repo_dir" remote update --prune
+    current_url="$(git --git-dir="$repo_dir" config --get remote.origin.url || true)"
+
+    if [ "$current_url" != "$url" ]; then
+      printf 'Recloning %s (remote changed from %s)...\n' "$name" "$current_url"
+      rm -rf "$repo_dir"
+      git clone --quiet --mirror "$url" "$repo_dir"
+    else
+      printf 'Updating %s...\n' "$name"
+      git --git-dir="$repo_dir" remote update --prune
+    fi
   else
     printf 'Cloning %s...\n' "$name"
     git clone --quiet --mirror "$url" "$repo_dir"
