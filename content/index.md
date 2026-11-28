@@ -70,12 +70,12 @@ produce more than you consume
 </details>
 
 <details>
-  <summary>Satosa • [product hunt](https://www.producthunt.com/products/satosa) [demo](https://youtu.be/IpOJEfsZC9Q)</summary>
+  <summary>Satosa • [git](/git/satosa-ph/file/README.md.html) [gh](https://github.com/unitehenry/satosa-ph) [product hunt](https://www.producthunt.com/products/satosa) [demo](https://youtu.be/IpOJEfsZC9Q)</summary>
   <p>Launched an MVP that made it to the front page of Product Hunt, by offering a service that manages agreements on your websites and apps with a low-friction click to accept e-signature alternative.</p>
 </details>
 
 <details>
-  <summary>Striven Editor • [git](/git/striven-editor/file/README.md.html) [gh](https://github.com/unitehenry/striven-editor)</summary>
+  <summary>Striven Editor • [git](/git/striven-editor/file/README.md.html) [gh](https://github.com/unitehenry/striven-editor) [read](/blog/striven-editor)</summary>
   <p>Maintained and contributed to an open source WYSIWYG editor as an internship project that made it to production and was adopted by the company I was working at.</p>
 </details>
 
