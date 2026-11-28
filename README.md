@@ -23,13 +23,12 @@ be generated first. Projects without a GitHub link are skipped. The pages are
 written to `build/git`. Repositories are mirrored under `.cache/stagit/repos`,
 so later runs only fetch new commits.
 
-Each repository directory also includes a `repo.bundle` containing all branches
-and tags. Static hosting cannot clone directly from a bundle URL, so download
-the bundle first:
+Each repository is also published as a bare repository at
+`build/git/<name>.git`, prepared for dumb HTTP with `git update-server-info`.
+Clone it directly from the site:
 
 ```bash
-curl -O https://unitehenry.com/git/openpod/repo.bundle
-git clone repo.bundle openpod
+git clone https://unitehenry.com/git/openpod.git
 ```
 
 Generated pages are styled with `static/git/style.css` and deployed by the

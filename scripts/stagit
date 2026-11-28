@@ -135,7 +135,7 @@ while IFS=$'\t' read -r name description owner url; do
 
   printf '%s\n' "$description" >"$repo_dir/description"
   printf '%s\n' "$owner" >"$repo_dir/owner"
-  printf '%s\n' "$url" >"$repo_dir/url"
+  printf '%s\n' "$BASE_URL/$name.git" >"$repo_dir/url"
 
   repo_dirs+=("$repo_dir")
 done <<<"$project_rows"
@@ -159,17 +159,14 @@ for repo_dir in "${repo_dirs[@]}"; do
     cd "$OUT_DIR/$name"
     "$STAGIT_BIN" -u "$BASE_URL/$name/" "$repo_dir"
 
-    # Bundle all branches and tags so the repository can be downloaded.
-    git --git-dir="$repo_dir" bundle create -q repo.bundle HEAD --branches --tags
-
-    # Replace stagit's clone row with bundle download/clone instructions.
-    clone_row="<tr class=\"url\"><td></td><td>Download <a href=\"$BASE_URL/$name/repo.bundle\">repo.bundle</a>, then run <code>git clone repo.bundle $name</code></td></tr>"
-    find . -type f -name '*.html' -exec sed -i -E "s#<tr class=\"url\">.*</tr>#$clone_row#" {} +
-
     # Assets are copied rather than symlinked so the build artifact works on
     # hosts that do not preserve symlinks.
     cp "$ASSET_DIR/style.css" "$ASSET_DIR/logo.png" "$ASSET_DIR/favicon.png" .
   )
+
+  rm -rf "$OUT_DIR/$name.git"
+  cp -a "$repo_dir" "$OUT_DIR/$name.git"
+  git --git-dir="$OUT_DIR/$name.git" update-server-info
 done
 
 printf 'Generating index...\n'
