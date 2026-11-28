@@ -106,4 +106,4 @@ June 2019
 
 Maintained and contributed to an open source WYSIWYG editor as an internship project that made it to production and was adopted by the company I was working at.
 
-[https://github.com/striven-erp/striven-editor](https://github.com/striven-erp/striven-editor) ([mirror](https://github.com/unitehenry/striven-editor))
+[https://github.com/unitehenry/striven-editor](https://github.com/unitehenry/striven-editor)

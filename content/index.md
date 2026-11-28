@@ -75,7 +75,7 @@ produce more than you consume
 </details>
 
 <details>
-  <summary>Striven Editor • [git](/git/striven-editor/file/README.md.html) [gh](https://github.com/striven-erp/striven-editor) [mirror](https://github.com/unitehenry/striven-editor)</summary>
+  <summary>Striven Editor • [git](/git/striven-editor/file/README.md.html) [gh](https://github.com/unitehenry/striven-editor)</summary>
   <p>Maintained and contributed to an open source WYSIWYG editor as an internship project that made it to production and was adopted by the company I was working at.</p>
 </details>
 
