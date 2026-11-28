@@ -33,41 +33,23 @@ echo "<link>$PUBLIC_URL/blog</link>"
 echo "<description>$RSS_DESCRIPTION</description>"
 echo '<language>en-us</language>'
 
-htmlq -f "$BLOG_HTML" '#blog ~ details' |
-  awk '
-    /<details>/ {
-      in_block = 1
-      block = $0 "\n"
-      next
-    }
+cat "$BLOG_HTML" | htmlq -a id '#blog ~ details summary' | while read -r line; do
+  TITLE=$(cat "$BLOG_HTML" | get_text "#$line" | sed 's/ •.*$//')
+  DATE=$(cat "$BLOG_HTML" | get_text "#$line + p")
+  DESCRIPTION=$(cat "$BLOG_HTML" | get_text "#$line + p + p")
+  SLUG=$(cat "$BLOG_HTML" | htmlq -a href "#$line a[href^=\"/blog/\"]" | sed -n '1p')
+  CONTENT=$(cat "build$SLUG.html" | htmlq main | sed 's/<main>//;s/<\/main>//')
+  CLEAN_DATE=$(echo "$DATE" | sed 's/th//;s/st//;s/nd//;s/rd//')
+  PUBDATE=$(date -R -d "$CLEAN_DATE" 2>/dev/null || echo "$DATE")
 
-    in_block {
-      block = block $0 "\n"
-    }
-
-    in_block && /<\/details>/ {
-      printf "%s%c", block, 0
-      in_block = 0
-      block = ""
-    }
-  ' |
-  while IFS= read -r -d '' block; do
-    TITLE=$(printf '%s\n' "$block" | get_text summary | sed 's/ •.*$//')
-    DATE=$(printf '%s\n' "$block" | get_text 'p:nth-of-type(1)')
-    DESCRIPTION=$(printf '%s\n' "$block" | get_text 'p:nth-of-type(2)')
-    SLUG=$(printf '%s\n' "$block" | htmlq -a href 'summary a[href^="/blog/"]' | sed -n '1p')
-    CONTENT=$(cat "build$SLUG.html" | htmlq main | sed 's/<main>//;s/<\/main>//')
-    CLEAN_DATE=$(echo "$DATE" | sed 's/th//;s/st//;s/nd//;s/rd//')
-    PUBDATE=$(date -R -d "$CLEAN_DATE" 2>/dev/null || echo "$DATE")
-
-    echo '<item>'
-    echo "<title>$TITLE</title>"
-    echo "<link>$PUBLIC_URL$SLUG</link>"
-    echo "<description>$DESCRIPTION</description>"
-    echo "<pubDate>$PUBDATE</pubDate>"
-    echo "<content:encoded><![CDATA[$CONTENT]]></content:encoded>"
-    echo '</item>'
-  done
+  echo '<item>'
+  echo "<title>$TITLE</title>"
+  echo "<link>$PUBLIC_URL$SLUG</link>"
+  echo "<description>$DESCRIPTION</description>"
+  echo "<pubDate>$PUBDATE</pubDate>"
+  echo "<content:encoded><![CDATA[$CONTENT]]></content:encoded>"
+  echo '</item>'
+done
 
 echo '</channel>'
 echo '</rss>'
