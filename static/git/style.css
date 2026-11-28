@@ -2,7 +2,8 @@
   font-family:
     Departure Mono,
     monospace;
-  font-synthesis: none;
+  /* Departure Mono has no bold face, so allow weight synthesis */
+  font-synthesis: weight;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
