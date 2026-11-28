@@ -79,6 +79,8 @@ produce more than you consume
   <p>Maintained and contributed to an open source WYSIWYG editor as an internship project that made it to production and was adopted by the company I was working at.</p>
 </details>
 
+[repositories](/git)
+
 ## blog
 
 <details>
