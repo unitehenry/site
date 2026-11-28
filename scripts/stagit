@@ -129,6 +129,8 @@ while IFS=$'\t' read -r name description owner url; do
     current_url="$(git --git-dir="$repo_dir" config --get remote.origin.url || true)"
 
     if [ "$current_url" != "$url" ]; then
+      # A project may switch to a different repository (for example, a mirror).
+      # A normal update would keep serving refs from the old remote, so reclone.
       printf 'Recloning %s (remote changed from %s)...\n' "$name" "$current_url"
       rm -rf "$repo_dir"
       git clone --quiet --mirror "$url" "$repo_dir"
